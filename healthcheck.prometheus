@@ -2,7 +2,7 @@
 
 set -e -o pipefail
 
-log "Checking if $(basename "${0}") is healthy ..."
+logger_info "Checking if $(basename "${0}") is healthy ..."
 curl \
 	--cacert /run/secrets/prometheusca.crt \
 	--cert /run/secrets/prometheus.crt \

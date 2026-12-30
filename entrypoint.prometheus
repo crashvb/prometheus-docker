@@ -2,9 +2,11 @@
 
 set -e -o pipefail
 
+: "${EP_RUN:?}" "${PROMETHEUS_CONFIG:?}" "${PROMETHEUS_DATA:?}" "${PROMETHEUS_NAME:?}"
+
 # Configure: prometheus
 if [[ ! -e "${EP_RUN}" ]] ; then
-	log "Configuring $(basename "${0}") for first run ..."
+	logger_info "Configuring $(basename "${0}") for first run ..."
 
 	# Generate keypairs ...
 	generate_rsakey prometheus
@@ -14,12 +16,12 @@ if [[ ! -e "${EP_RUN}" ]] ; then
 	update-ca-certificates
 
 	# .htpasswd ...
-	log "Generating: .htpasswd ..."
+	logger_info "Generating: .htpasswd ..."
 	install --group=root --mode=0644 --owner=root /dev/null "${PROMETHEUS_CONFIG}/.htpasswd"
 	export PROMETHEUS_USERS="${PROMETHEUS_USERS:=admin,prometheus}"
 	for i in $(echo "${PROMETHEUS_USERS}" | sed --expression="s/,/ /g"); do
 		user="${i,,}"
-		log "   ${user}"
+		logger_info "   ${user}"
 		generate_password "prometheus_${user}"
 		var="PROMETHEUS_${user^^}_PASSWORD"
 		echo "${!var}" | htpasswd -iBC 10 "${PROMETHEUS_CONFIG}/.htpasswd" "${user}"
@@ -30,19 +32,19 @@ if [[ ! -e "${EP_RUN}" ]] ; then
 	if [[ ! -e "${PROMETHEUS_CONFIG}/prometheus.yml" ]] ; then
 		render_template /usr/local/share/prometheus/prometheus.yml "${PROMETHEUS_CONFIG}/prometheus.yml"
 	else
-		log "Skipping: prometheus.yml ..."
+		logger_info "Skipping: prometheus.yml ..."
 	fi
 
 	# web-config.yml
 	if [[ ! -e "${PROMETHEUS_CONFIG}/web-config.yml" ]] ; then
 		render_template /usr/local/share/prometheus/web-config.yml "${PROMETHEUS_CONFIG}/web-config.yml"
 	else
-		log "Skipping: web-config.yml ..."
+		logger_info "Skipping: web-config.yml ..."
 	fi
 
 	ln --force --symbolic /usr/share/prometheus/console_libraries /usr/share/prometheus/consoles /etc/prometheus/
 
-	log "Applying ownership and permissions ..."
+	logger_info "Applying ownership and permissions ..."
 	find "${PROMETHEUS_DATA}" \( \! -user "${PROMETHEUS_NAME}" -o \! -group "${PROMETHEUS_NAME}" \) -exec chown "${PROMETHEUS_NAME}:${PROMETHEUS_NAME}" {} \;
 fi
 
